@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inkline — Grammar Mastery</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1b2430;
+    --ink-soft:#3a4657;
+    --paper:#f6f3ec;
+    --paper-2:#efe9dc;
+    --line:#dcd4c1;
+    --accent:#2f5d50;
+    --accent-2:#b5502f;
+    --gold:#c8963e;
+    --good:#2f6b4f;
+    --bad:#a13a2d;
+  }
+  html{scroll-behavior:smooth;}
+  body{
+    background-color:var(--paper);
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px);
+    background-size: 100% 2.1rem;
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+  }
+  .font-display{font-family:'Newsreader',serif;}
+  .font-mono{font-family:'JetBrains Mono',monospace;}
+  .paper-card{
+    background:var(--paper-2);
+    border:1px solid var(--line);
+    box-shadow: 0 1px 0 var(--line), 0 8px 24px -12px rgba(27,36,48,0.25);
+  }
+  .ruled{
+    background-image: linear-gradient(var(--line) 1px, transparent 1px);
+    background-size: 100% 2.1rem;
+  }
+  .tab-num{
+    font-family:'JetBrains Mono',monospace;
+    font-size:0.7rem;
+    letter-spacing:0.08em;
+  }
+  ::-webkit-scrollbar{width:10px;height:10px;}
+  ::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px;}
+  .opt-btn{transition: all .15s ease;}
+  .opt-btn:hover:not(:disabled){border-color:var(--accent); background:rgba(47,93,80,0.06);}
+  .opt-correct{background:rgba(47,107,79,0.12)!important; border-color:var(--good)!important; color:var(--good);}
+  .opt-incorrect{background:rgba(161,58,45,0.1)!important; border-color:var(--bad)!important; color:var(--bad);}
+  .fade-in{animation: fadeIn .35s ease both;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+  .underline-squiggle{
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='6'%3E%3Cpath d='M0 3 Q3 0 6 3 T12 3' stroke='%23b5502f' stroke-width='1.4' fill='none'/%3E%3C/svg%3E");
+    background-repeat:repeat-x;
+    background-position:0 100%;
+    padding-bottom:3px;
+  }
+  input:focus{outline:none;}
+  .stamp{
+    border:2px solid var(--accent-2);
+    color:var(--accent-2);
+    transform:rotate(-4deg);
+    font-family:'JetBrains Mono',monospace;
+  }
+</style>
+</head>
+<body class="min-h-screen">
+
+<div id="app" class="min-h-screen"></div>
+
+<script>
+/* =========================================================================
+   ITEM BANK — schema:
+   LESSONS: [{
+     id, title, subtitle, notes:[{rule, example}], bank:[{
+       q, options:[4 strings], answer: index(0-3), explain
+     }]
+   }]
+   Dynamic tests draw a random N-sample from `bank` (shuffled options too),
+   so refresh / "Generate New Test" produces a fresh combination every time.
+   ========================================================================= */
+const LESSONS = [
+{
+  id:1, title:"Cause, Reason & Question Tags", subtitle:"Gerund subjects, because/because of, tag questions, few vs a few",
+  notes:[
+    {rule:"Not + V-ing + singular verb + object", example:"Not brushing your teeth causes bad breath."},
+    {rule:"Because + subject + verb…, subject + verb…", example:"Because she was tired, she went to bed early."},
+    {rule:"Because of + noun/pronoun/V-ing, subject + verb…", example:"Because of the rain, we canceled the picnic."},
+    {rule:"…+ preposition + whom/which + subject + verb…", example:"That's the friend with whom I went to Italy."},
+    {rule:"Subject + V2, didn't + subject? (tag question)", example:"You saw the movie, didn't you?"},
+    {rule:"I am…, aren't I?", example:"I'm your best friend, aren't I?"},
+    {rule:"Few + plural noun (negative meaning)", example:"Few people attended the meeting, so it was canceled."},
+    {rule:"A few + plural noun (positive meaning)", example:"A few friends came over, and we had a nice evening."},
+    {rule:"Little + uncountable noun (negative meaning)", example:"He has little interest in politics."},
+    {rule:"A little + uncountable noun (positive meaning)", example:"We have a little milk left — enough for coffee."}
+  ],
+  bank:[
+    {q:"Being late for work ___ problems.", options:["cause","is caused","causes","causing"], answer:2, explain:"A gerund subject (Being late) takes a singular verb: causes."},
+    {q:"___ he missed the train, he was late for school.", options:["Because","Although","Because of","In spite of"], answer:0, explain:"Clause + clause needs 'Because', not 'Because of' (which takes a noun)."},
+    {q:"___ heavy rain, the flight was delayed.", options:["Because","Although","Because of","In spite of"], answer:2, explain:"'Heavy rain' is a noun phrase, so it needs 'Because of'."},
+    {q:"That's the team for ___ we designed the logo.", options:["who","which","that","whom"], answer:1, explain:"'Team' is a thing/organization, so 'which' is used after a preposition."},
+    {q:"You finished your homework, ___?", options:["did you","don't you","didn't you","weren't you"], answer:2, explain:"Positive past-simple statement takes a negative past tag: didn't you."},
+    {q:"I'm late again, ___?", options:["am I","aren't I","isn't I","don't I"], answer:1, explain:"The irregular tag for 'I am' is 'aren't I'."},
+    {q:"___ people knew about the meeting, so it was quiet.", options:["A few","Any","Few","A little"], answer:2, explain:"'Few' (negative) fits: almost nobody knew, so the room was quiet."},
+    {q:"___ students asked questions, which made the class more interesting.", options:["Few","A few","Little","A little"], answer:1, explain:"'A few' (positive) — some students did ask, and it helped the class."},
+    {q:"He has ___ experience with children, so he was nervous.", options:["little","a little","few","a few"], answer:0, explain:"'Little' (negative, uncountable) fits — lack of experience causes nervousness."},
+    {q:"We have ___ sugar left — just enough for tea.", options:["few","a few","little","a little"], answer:3, explain:"'A little' (positive, uncountable) — a small but sufficient amount."},
+    {q:"Not drinking enough water ___ dehydration.", options:["cause","causing","is caused","causes"], answer:3, explain:"Gerund subject + singular verb: causes."},
+    {q:"___ he forgot his homework, the teacher was angry.", options:["Because","Although","Despite","Because of"], answer:0, explain:"Clause + clause: 'Because'."},
+    {q:"The school was closed ___ heavy snow.", options:["Because","Because of","Although","Despite"], answer:1, explain:"Noun phrase 'heavy snow' needs 'Because of'."},
+    {q:"The project about ___ we talked is very important.", options:["who","whom","which","that"], answer:2, explain:"'Project' is a thing, so 'which' after the preposition 'about'."},
+    {q:"You saw the movie, ___?", options:["don't you","did you","didn't you","wasn't it"], answer:2, explain:"Positive past simple → negative past tag: didn't you."},
+    {q:"I'm on the list, ___?", options:["am I","aren't I","isn't it","do I"], answer:1, explain:"'I am' → tag is always 'aren't I'."},
+    {q:"___ people applied for the job, so it was easy for me to be selected.", options:["Few","A few","Little","A little"], answer:0, explain:"'Few' (negative) — hardly anyone applied, making selection easy."},
+    {q:"___ friends came to visit me when I was sick. Therefore, I was so happy.", options:["Few","A few","Little","A little"], answer:1, explain:"'A few' (positive) — some friends did visit, which made him happy."},
+    {q:"He has ___ understanding of the topic. Therefore, he can't give a presentation about it.", options:["few","a few","little","a little"], answer:2, explain:"'Little' (negative, uncountable) — insufficient understanding."},
+    {q:"Don't worry. We have ___ money left for snacks.", options:["few","little","a few","a little"], answer:3, explain:"'A little' (positive, uncountable) — a small reassuring amount."},
+    {q:"Not sleeping well regularly ___ concentration issues.", options:["cause","causes","causing","are caused"], answer:1, explain:"Gerund subject + singular verb: causes."},
+    {q:"___ he was tired, he went to bed early.", options:["Because","Although","Because of","In spite of"], answer:0, explain:"Clause + clause: 'Because'."},
+    {q:"They stayed inside ___ the heat.", options:["Although","Because","Because of","Though"], answer:2, explain:"Noun phrase 'the heat' needs 'Because of'."},
+    {q:"The chair on ___ she was sitting broke suddenly.", options:["whom","that","which","who"], answer:2, explain:"'Chair' is a thing, so 'which' after the preposition 'on'."},
+    {q:"They arrived late, ___?", options:["didn't they","don't they","weren't they","did they"], answer:0, explain:"Positive past simple → negative past tag: didn't they."},
+    {q:"I'm your best friend, ___?", options:["am I","are I","aren't I","do I"], answer:2, explain:"'I am' → tag is always 'aren't I'."},
+    {q:"___ tourists visited the museum last month.", options:["Few","A few","A little","Any"], answer:0, explain:"'Few' (negative) — hardly any tourists came."},
+    {q:"I made ___ new friends at the event.", options:["few","a little","a few","little"], answer:2, explain:"'A few' (positive, countable) — some new friends."},
+    {q:"There's ___ hope of finding the missing keys.", options:["little","a little","few","a few"], answer:0, explain:"'Little' (negative, uncountable) — almost no hope."},
+    {q:"We still have ___ time before the train leaves.", options:["few","a few","little","a little"], answer:3, explain:"'A little' (positive, uncountable) — a small but useful amount of time."}
+  ]
+},
+{
+  id:2, title:"Articles, Perfect Tenses & Politeness", subtitle:"a/the, already/yet/just, do/would you mind, possessive phrases",
+  notes:[
+    {rule:"Stop doing sth = give up an activity", example:"He stopped smoking because it was bad for his health."},
+    {rule:"Stop to do sth = pause to do something else", example:"She stopped to drink some water."},
+    {rule:"A + noun (first mention) / The + noun (second mention)", example:"I saw a cat… The cat was sleeping."},
+    {rule:"The + superlative", example:"She is the most intelligent student in the class."},
+    {rule:"Subject + have/has + already + V3 + object", example:"They have already finished their homework."},
+    {rule:"Have/Has + subject + V3 + object + yet?", example:"Have you eaten your lunch yet?"},
+    {rule:"Subject + have/has + not yet + V3", example:"He has not yet called his mother."},
+    {rule:"Subject + have + just + V3", example:"We have just arrived at the hotel."},
+    {rule:"Do you mind if + present simple / Would you mind if + past simple", example:"Would you mind if I used your phone?"},
+    {rule:"Would you mind + V-ing…?", example:"Would you mind closing the door?"},
+    {rule:"Be + a/an + noun + of + possessive pronoun", example:"That is a friend of mine."}
+  ],
+  bank:[
+    {q:"He finally ___ eating junk food for his health.", options:["stops","stopped","stop","stopping"], answer:1, explain:"'Stopped + V-ing' = gave up the habit (past simple narrative)."},
+    {q:"She stopped ___ a phone call before entering the meeting room because that call is important.", options:["to make","making","make","made"], answer:0, explain:"'Stopped to make' = paused her activity in order to make a call."},
+    {q:"We saw ___ elephant at the zoo yesterday.", options:["an","the","a","some"], answer:0, explain:"First mention + vowel sound → 'an'."},
+    {q:"I saw a dog in the park. ___ dog was playing with a ball.", options:["A","That","The","This"], answer:2, explain:"Second mention of the same dog → 'The'."},
+    {q:"He is ___ player on the team.", options:["good","better","best","the best"], answer:3, explain:"Superlative needs 'the': the best."},
+    {q:"We have ___ finished the test. Can we go home, teacher?", options:["already","still","just","yet"], answer:0, explain:"'Already' fits before the past participle to show completion."},
+    {q:"She has washed the dishes ___.", options:["yet","already","still","just"], answer:1, explain:"'Already' can also follow the object: has washed the dishes already."},
+    {q:"Have they eaten dinner ___?", options:["still","just","so far","yet"], answer:3, explain:"Questions with present perfect use 'yet' at the end."},
+    {q:"He has not yet ___ the letter.", options:["write","wrote","writing","written"], answer:3, explain:"'Has not yet' + past participle: written."},
+    {q:"We have ___ reached the restaurant.", options:["just","yet","so far","still"], answer:0, explain:"'Just' shows the action happened a moment ago."},
+    {q:"I ___ have not found my keys.", options:["just","already","yet","still"], answer:3, explain:"'Still have not' shows an ongoing unresolved situation."},
+    {q:"Do you mind if I ___ the door?", options:["opens","open","opened","opening"], answer:1, explain:"'Do you mind if' + present simple: open."},
+    {q:"Would you mind if I ___ here for a moment?", options:["sat","sit","sitting","sits"], answer:0, explain:"'Would you mind if' + past simple: sat."},
+    {q:"Would you mind ___ the window?", options:["close","closing","to close","closed"], answer:1, explain:"'Would you mind' + gerund: closing."},
+    {q:"That is a photo of ___.", options:["me","my","mine","I"], answer:2, explain:"'a photo of + possessive pronoun': mine."},
+    {q:"They are teammates of ___.", options:["her","hers","she","herself"], answer:1, explain:"'teammates of + possessive pronoun': hers."},
+    {q:"They ___ left when we arrived.", options:["have just","has just","just have","having just"], answer:0, explain:"Plural subject 'They' takes 'have', with 'just' before the participle."},
+    {q:"___ you finished your report yet?", options:["Do","Did","Have","Has"], answer:2, explain:"'yet' in a question pairs with present perfect: Have you finished…?"},
+    {q:"I saw ___ old house on the hill. ___ house looked abandoned.", options:["a / The","an / A","the / A","a / A"], answer:0, explain:"First mention 'a', second mention 'The' — house doesn't start with vowel sound."},
+    {q:"This is ___ interesting book I have ever read.", options:["a more","the most","more","most"], answer:1, explain:"Superlative with 'the': the most interesting."}
+  ]
+},
+{
+  id:3, title:"Subjunctive, Agreement & Passive", subtitle:"suggest that, the number of, either…or, must vs have to",
+  notes:[
+    {rule:"insist/advise/suggest/recommend/be vital that + subject + base verb", example:"The doctor recommended that she drink more water every day."},
+    {rule:"The number of + plural noun + singular verb", example:"The number of students in the class is increasing."},
+    {rule:"A number of + plural noun + plural verb", example:"A number of tourists have visited this museum recently."},
+    {rule:"Either + subject + or + subject + verb", example:"Either my brother or my parents are going to pick me up."},
+    {rule:"Have/has + V3 (present perfect)", example:"She has finished her homework already."},
+    {rule:"To be + V3 (passive)", example:"The cookies were baked this morning."},
+    {rule:"Must + verb (strong suggestion)", example:"You must study harder for the exam."},
+    {rule:"Have to + verb (rule/regulation)", example:"Students have to wear uniforms at this school."},
+    {rule:"Must + be + V3 (modal passive)", example:"This must be completed by tomorrow."},
+    {rule:"Opinion + Age + Origin + Noun (adjective order)", example:"It's a beautiful old Italian painting."}
+  ],
+  bank:[
+    {q:"The teacher suggested that he ___ more practice at home.", options:["practices","practiced","practice","will practice"], answer:2, explain:"Subjunctive after 'suggest that': base form 'practice'."},
+    {q:"The number of participants in the competition ___ higher this year.", options:["are","has","have been","is"], answer:3, explain:"'The number of' takes a singular verb: is."},
+    {q:"A number of books ___ missing from the library.", options:["is","have","are","was"], answer:2, explain:"'A number of' takes a plural verb: are."},
+    {q:"Either the students or the teacher ___ responsible for the equipment that was broken yesterday.", options:["are","is","were","was"], answer:1, explain:"With 'either…or', the verb agrees with the nearer subject 'the teacher' (singular): is."},
+    {q:"They ___ their homework since yesterday.", options:["finish","finished","have finished","had finished"], answer:2, explain:"'Since yesterday' pairs with present perfect: have finished."},
+    {q:"The room ___ every morning.", options:["is cleaning","is cleaned","was cleaned","cleans"], answer:1, explain:"Routine passive action: is cleaned."},
+    {q:"You ___ listen carefully to the instructions.", options:["must","have to","must to","will"], answer:0, explain:"Strong personal advice: must + base verb."},
+    {q:"All passengers ___ show their tickets before boarding. It's a rule.", options:["has to","have to","must to","must"], answer:1, explain:"An external rule/regulation: have to."},
+    {q:"This report ___ by the manager before the meeting.", options:["must complete","must be completed","must have completed","must completed"], answer:1, explain:"Modal passive: must + be + V3."},
+    {q:"She bought a/an ___ chair for the living room.", options:["Italian old beautiful","old beautiful Italian","beautiful old Italian","beautiful Italian old"], answer:2, explain:"Adjective order: Opinion + Age + Origin: beautiful old Italian."},
+    {q:"It is vital that everyone ___ on time for the ceremony.", options:["is","be","was","being"], answer:1, explain:"Subjunctive after 'it is vital that': base form 'be'."},
+    {q:"The number of complaints ___ dropped this quarter.", options:["have","has","are","were"], answer:1, explain:"'The number of' + singular verb: has."},
+    {q:"A number of employees ___ requested remote work.", options:["has","have","is","was"], answer:1, explain:"'A number of' + plural verb: have."},
+    {q:"Either the manager or the assistants ___ handling the call today.", options:["is","are","was","has been"], answer:1, explain:"Verb agrees with nearer subject 'the assistants' (plural): are."},
+    {q:"The bridge ___ in 1990 and still stands today.", options:["built","was built","builds","is building"], answer:1, explain:"Passive past simple: was built."},
+    {q:"Employees ___ swipe their ID cards to enter the building — it's company policy.", options:["must","have to","should","might"], answer:1, explain:"A workplace regulation: have to."},
+    {q:"He recommended that she ___ a doctor immediately.", options:["sees","see","saw","seeing"], answer:1, explain:"Subjunctive after 'recommend that': base form 'see'."},
+    {q:"The results must ___ before Friday.", options:["announce","be announced","announced","announcing"], answer:1, explain:"Modal passive: must + be + V3."},
+    {q:"They own a/an ___ vase.", options:["ancient beautiful Chinese","beautiful ancient Chinese","Chinese ancient beautiful","beautiful Chinese ancient"], answer:1, explain:"Opinion + Age + Origin: beautiful ancient Chinese."},
+    {q:"It is essential that the report ___ accurate.", options:["is","be","was","being"], answer:1, explain:"Subjunctive after 'essential that': base form 'be'."}
+  ]
+},
+{
+  id:4, title:"Causatives, Future Forms & Wishes", subtitle:"let/make/cause sb do, will vs be going to, wish + past",
+  notes:[
+    {rule:"Let sb do something", example:"My parents let me stay out late on weekends."},
+    {rule:"Make sb do something", example:"The teacher made us rewrite the essay."},
+    {rule:"Cause sb to do something", example:"The loud noise caused the baby to cry."},
+    {rule:"The + adjective (as noun) + plural verb", example:"The rich often invest their money in property."},
+    {rule:"Time/money/distance expressions + singular verb", example:"Ten kilometers is a long way to run."},
+    {rule:"Will (promise/quick decision/prediction)", example:"I think it will rain tomorrow."},
+    {rule:"Be going to (plan/intention, or prediction with evidence)", example:"I'm going to visit my grandparents this weekend."},
+    {rule:"Present Continuous for future arrangements", example:"We're meeting them at 6 p.m."},
+    {rule:"Present Simple for timetables", example:"The train leaves at 7:30 tomorrow morning."},
+    {rule:"Wish + past simple (present regret)", example:"I wish I had more time to relax."},
+    {rule:"Wish + past perfect (past regret)", example:"I wish I had studied harder for the exam."}
+  ],
+  bank:[
+    {q:"My parents don't let me ___ to parties on weekdays.", options:["go","going","to let","went"], answer:0, explain:"'Let sb' + bare infinitive: go."},
+    {q:"The coach made us ___ five laps before practice.", options:["running","to run","run","to running"], answer:2, explain:"'Make sb' + bare infinitive: run."},
+    {q:"The bad weather caused the game ___.", options:["cancel","to cancel","to be cancelled","be cancelled"], answer:2, explain:"'Cause sth' + to be + V3 (passive, the game doesn't cancel itself)."},
+    {q:"The elderly ___ special care and attention.", options:["needs","is needing","need","has needed"], answer:2, explain:"'The elderly' = elderly people (plural), so plural verb: need."},
+    {q:"Five liters of water ___ enough for the trip.", options:["are","is","were","be"], answer:1, explain:"Measurement expressions take a singular verb: is."},
+    {q:"They ___ move to a new apartment next month.", options:["are going to","will","would","must to"], answer:0, explain:"A stated plan/intention: are going to."},
+    {q:"I think our team ___ the match.", options:["is going to win","wins","will win","is winning"], answer:2, explain:"'I think' + prediction: will win."},
+    {q:"We ___ dinner with our cousins tomorrow night.", options:["will have","are having","have","had"], answer:1, explain:"A fixed future arrangement: present continuous 'are having'."},
+    {q:"The movie ___ at 9 p.m.", options:["is going to start","will start","starts","is starting"], answer:2, explain:"Scheduled/timetabled event: present simple 'starts'."},
+    {q:"The cake ___!", options:["taste amazing","tasted amaze","tasted amazingly","tastes amazing"], answer:3, explain:"Linking verb 'taste' + adjective, present simple: tastes amazing."},
+    {q:"I am scared. I wish I ___ more confident during presentations.", options:["am","were","will be","be"], answer:1, explain:"Wish + past simple for present regret: were."},
+    {q:"He wishes he ___ the earlier bus.", options:["caught","has caught","had caught","catch"], answer:2, explain:"Wish + past perfect for past regret: had caught."},
+    {q:"Look at those clouds! It ___ rain.", options:["will","is going to","would","has to"], answer:1, explain:"Prediction based on visible evidence: is going to rain."},
+    {q:"The noise ___ everyone to jump.", options:["made","caused","let","had"], answer:1, explain:"'Cause sb to do sth': caused everyone to jump."},
+    {q:"The poor ___ often overlooked in policy decisions.", options:["is","are","was","has been"], answer:1, explain:"'The poor' = poor people (plural): are."},
+    {q:"Twenty dollars ___ too much for that book.", options:["are","is","were","be"], answer:1, explain:"Money expression: singular verb 'is'."},
+    {q:"I wish it ___ so cold outside right now.", options:["isn't","wasn't","weren't","hasn't been"], answer:2, explain:"Wish + past simple: weren't (formal 'were' for all persons)."},
+    {q:"She wishes she ___ harder before the interview.", options:["prepared","has prepared","had prepared","prepares"], answer:2, explain:"Wish + past perfect for a past regret: had prepared."},
+    {q:"We ___ leave at dawn tomorrow — it's already arranged with the guide.", options:["will","are going to","are leaving","would"], answer:2, explain:"A fixed arrangement: present continuous 'are leaving'."},
+    {q:"The plane ___ at 6:45 according to the schedule.", options:["is going to depart","will depart","departs","is departing"], answer:2, explain:"Timetable: present simple 'departs'."}
+  ]
+},
+{
+  id:5, title:"Intensifiers, Wh-Clauses & Collocations", subtitle:"so…that, too…to, neither…nor, respect/interest/passion collocations",
+  notes:[
+    {rule:"Very + adjective", example:"The movie was very interesting."},
+    {rule:"So + adjective + that", example:"She was so tired that she fell asleep on the bus."},
+    {rule:"(far) Too + adjective + to do something", example:"This box is too heavy to lift."},
+    {rule:"Subject + verb + neither + adj + nor + adj", example:"The book was neither exciting nor educational."},
+    {rule:"Subject + verb + wh-word + subject + verb (embedded question)", example:"I don't know where she lives."},
+    {rule:"Have respect for sb", example:"I have a lot of respect for people who volunteer."},
+    {rule:"Show great interest in sth", example:"The students showed great interest in the experiment."},
+    {rule:"Have a strong passion for sth", example:"He has a strong passion for photography."},
+    {rule:"Gerund + to be + as + adj + as + gerund", example:"Reading novels is as enjoyable as watching movies."}
+  ],
+  bank:[
+    {q:"The view from the mountain was ___.", options:["very beautifully","enough beautiful","very beautiful","too beautiful"], answer:2, explain:"Adjective after 'was' needs 'very beautiful', not the adverb form."},
+    {q:"He was ___ nervous that he couldn't speak.", options:["so","such","very","too"], answer:0, explain:"'So + adjective + that' shows result: so nervous that."},
+    {q:"The soup was far ___ to eat.", options:["too hot","very hot","so hot","as hot"], answer:0, explain:"'far too + adjective + to' shows an extreme degree preventing the action."},
+    {q:"The room was ___.", options:["neither clean or quiet","neither clean nor quiet","both clean nor quiet","either clean nor quiet"], answer:1, explain:"Correct pairing is 'neither…nor'."},
+    {q:"I wonder ___.", options:["what is he doing","what does he do","what he is doing","he is doing what"], answer:2, explain:"Embedded question keeps normal word order: what he is doing."},
+    {q:"It is important to ___.", options:["respect our parents","respect to our parents","have respect them","show respect of our parents"], answer:0, explain:"'Respect' as a verb takes a direct object with no preposition."},
+    {q:"She has a lot of respect ___.", options:["of her boss","for her boss","to her boss","with her boss"], answer:1, explain:"Collocation: have respect for someone."},
+    {q:"The children showed great interest ___.", options:["on the magician","for the magician","to the magician","in the magician"], answer:3, explain:"Collocation: show interest in something/someone."},
+    {q:"Maria has a strong passion ___.", options:["in drawing","with drawing","for drawing","to drawing"], answer:2, explain:"Collocation: a passion for something."},
+    {q:"Listening to music is as relaxing as ___.", options:["read a book","reading a book","to read books","books reading"], answer:1, explain:"Gerund on both sides of the comparison: reading a book."},
+    {q:"He can't tell me ___.", options:["where does she work","where she works","where works she","she works where"], answer:1, explain:"Embedded question: normal word order, where she works."},
+    {q:"The weather was ___ cold that we cancelled the hike.", options:["too","so","very","such"], answer:1, explain:"'So + adjective + that' clause of result."},
+    {q:"This puzzle is ___ difficult to solve alone.", options:["so","very","too","such"], answer:2, explain:"'Too + adjective + to' — impossible to solve."},
+    {q:"Their opinions were ___ similar ___ identical.", options:["neither / or","either / nor","neither / nor","both / nor"], answer:2, explain:"'Neither…nor' pairs two negated qualities."},
+    {q:"Can you tell me ___?", options:["what time does the train leave","what time the train leaves","what time leaves the train","the train leaves what time"], answer:1, explain:"Embedded question keeps statement word order."},
+    {q:"I truly ___ the sacrifices my parents made.", options:["respect for","have respect","respect","show respect for"], answer:2, explain:"'Respect' as a transitive verb, no preposition needed."},
+    {q:"Voters showed little interest ___ the debate.", options:["for","of","in","to"], answer:2, explain:"Collocation: interest in something."},
+    {q:"He has always had a passion ___ classic cars.", options:["for","in","with","of"], answer:0, explain:"Collocation: passion for something."},
+    {q:"Painting landscapes is as satisfying as ___ a novel.", options:["write","to write","writing","wrote"], answer:2, explain:"Gerund on both sides: as satisfying as writing."},
+    {q:"She was ___ exhausted that she skipped dinner.", options:["too","so","very","far too"], answer:1, explain:"'So + adjective + that' expresses a result clause."}
+  ]
+},
+{
+  id:6, title:"Causatives II, Purpose & Inversion", subtitle:"make sb adj, have sth done, in order to / so that, negative inversion",
+  notes:[
+    {rule:"Make somebody + adjective", example:"The news made her very happy."},
+    {rule:"Make somebody + something", example:"They made him some food."},
+    {rule:"After + V-ing + object, subject + verb + object", example:"After finishing the report, she sent it to her manager."},
+    {rule:"Subject + verb + object + in order to + verb", example:"He studied all night in order to pass the exam."},
+    {rule:"Subject + verb + object + so that + subject + verb", example:"I gave her my umbrella so that she wouldn't get wet."},
+    {rule:"Have + something + V3 (causative, thing is acted upon)", example:"She had her car repaired last week."},
+    {rule:"Have + somebody + do (bare infinitive, person performs action)", example:"I had the plumber fix the leak."},
+    {rule:"Never/Seldom/Rarely + have + subject + V3 (inversion)", example:"Never have I seen such a beautiful sunset."},
+    {rule:"Never/Seldom/Rarely + auxiliary + subject + verb (inversion)", example:"Seldom does he arrive on time."}
+  ],
+  bank:[
+    {q:"The coach made the players ___ extra laps.", options:["running","to run","run","ran"], answer:2, explain:"'Make sb' + bare infinitive: run."},
+    {q:"That song always makes me ___.", options:["happily","happiness","happy","to be happy"], answer:2, explain:"'Make sb + adjective': happy."},
+    {q:"She ___ for lunch.", options:["made me sandwich","made me a sandwich","made sandwiches me","a sandwich me"], answer:1, explain:"'Make sb + something': made me a sandwich."},
+    {q:"___ the kitchen, he takes a break.", options:["After cleaning","After cleaned","After to clean","After he cleaning"], answer:0, explain:"'After + V-ing + object': After cleaning the kitchen."},
+    {q:"They hired a tutor in order to ___ their English.", options:["improved","improving","improve","improves"], answer:2, explain:"'In order to' + base verb: improve."},
+    {q:"She lent him some money so that he ___ buy a train ticket.", options:["could","can","would","had"], answer:0, explain:"'So that' clauses commonly use 'could' to show past purpose."},
+    {q:"He had his laptop ___ yesterday.", options:["to fix","fixed","fixing","fix"], answer:1, explain:"Causative: have + thing + V3 (the laptop was fixed by someone): fixed."},
+    {q:"I had the assistant ___ the documents.", options:["prints","printed","to print","print"], answer:3, explain:"Causative: have + person + bare infinitive: print."},
+    {q:"Rarely have I ___ such a strange situation.", options:["seen","saw","see","seeing"], answer:0, explain:"Inversion 'Rarely have I' + past participle: seen."},
+    {q:"___ meat.", options:["Hardly ever does she eating","Hardly ever has she eating","Hardly ever does she eat","Hardly ever did she ate"], answer:2, explain:"Inversion with 'does' + base verb: Hardly ever does she eat."},
+    {q:"The surprise party made him ___.", options:["speechless","speechlessly","to be speechless","speechlessness"], answer:0, explain:"'Make sb + adjective': speechless."},
+    {q:"___ studying, she rewarded herself with a movie.", options:["After finished","After finishing","After to finish","After she finish"], answer:1, explain:"'After + V-ing': After finishing."},
+    {q:"He left early in order to ___ the traffic.", options:["avoid","avoiding","avoided","avoids"], answer:0, explain:"'In order to' + base verb: avoid."},
+    {q:"I whispered so that no one else ___ hear us.", options:["can","could","will","would have"], answer:1, explain:"Past purpose clause: could."},
+    {q:"She had her hair ___ before the wedding.", options:["cut","to cut","cutting","cuts"], answer:0, explain:"Causative: have + hair (thing) + V3: cut."},
+    {q:"We had the mechanic ___ the engine.", options:["checked","checking","check","to check"], answer:2, explain:"Causative: have + person + bare infinitive: check."},
+    {q:"Never ___ such rudeness before.", options:["I have seen","have I seen","did I see","I saw"], answer:1, explain:"Inversion after 'Never': have I seen."},
+    {q:"Seldom ___ a mistake in his calculations.", options:["he makes","does he make","he does make","makes he"], answer:1, explain:"Inversion with 'does' + base verb: does he make."},
+    {q:"The gift ___ her cry with joy.", options:["made","had","let","caused to"], answer:0, explain:"'Make sb do sth' (bare infinitive follows): made her cry."},
+    {q:"He got his suit ___ for the interview.", options:["tailor","tailored","tailoring","to tailor"], answer:1, explain:"Causative: have/get + thing + V3: tailored."}
+  ]
+},
+{
+  id:7, title:"Parallel Structures, Articles & Conditionals", subtitle:"parallelism, unique nouns, tenses, 2nd/3rd conditionals",
+  notes:[
+    {rule:"Parallel structure with hate/like + to-infinitive or gerund", example:"I hate to swim and to run. / I hate swimming and running."},
+    {rule:"To do sth + to be + comparative + than + to do sth (parallel)", example:"To stay home is safer than to go out at night."},
+    {rule:"The + unique things (Moon, Earth, Sun, world, universe)", example:"The Earth spins around the Sun."},
+    {rule:"Present Simple: habits/routines", example:"She goes to school every day."},
+    {rule:"Present Continuous: future arrangements or now", example:"I'm meeting Tom tonight."},
+    {rule:"Second Conditional: If + past simple, would + base verb", example:"If I won the lottery, I would travel the world."},
+    {rule:"Third Conditional: If + had + V3, would have + V3", example:"If she had studied, she would have passed the exam."},
+    {rule:"Hear + object + bare infinitive", example:"I heard him sing a song."},
+    {rule:"Preposition + object pronoun", example:"We talked about them."}
+  ],
+  bank:[
+    {q:"I hate to clean the house and ___ the dishes.", options:["doing","to do","do","did"], answer:1, explain:"Parallel structure keeps the same form: to clean… and to do."},
+    {q:"To walk in the morning is healthier than ___ all day.", options:["sit","sitting","to sit","sat"], answer:1, explain:"Parallel gerund comparison mirrors the subject's implied form: sitting."},
+    {q:"___ Earth is the third planet from the sun.", options:["A","An","The","Ø (no article)"], answer:2, explain:"Unique entity: 'The Earth'."},
+    {q:"He ___ his car every Sunday.", options:["wash","washes","is washing","washed"], answer:1, explain:"Routine/habit → present simple: washes."},
+    {q:"They ___ dinner at a restaurant tonight.", options:["have","had","are having","has"], answer:2, explain:"Future arrangement → present continuous: are having."},
+    {q:"If I had more time, I ___ a new hobby.", options:["will start","would start","start","started"], answer:1, explain:"Second conditional: would + base verb."},
+    {q:"If he had left earlier, he ___ the train.", options:["catches","would catch","would have caught","catch"], answer:2, explain:"Third conditional: would have + V3."},
+    {q:"She heard the baby ___.", options:["to cry","crying","cry","cried"], answer:2, explain:"'Hear + object' + bare infinitive: cry."},
+    {q:"I'm looking for ___.", options:["she","her","hers","herself"], answer:1, explain:"Object pronoun after preposition 'for': her."},
+    {q:"I hate to wake up early and ___ before breakfast.", options:["jog","jogging","to jog","jogged"], answer:2, explain:"Parallel to-infinitive structure: to wake up… and to jog."},
+    {q:"To save money is wiser than ___ carelessly.", options:["spend","spending","to spend","spent"], answer:2, explain:"Parallel to-infinitive comparison: to save… than to spend."},
+    {q:"___ universe is far larger than we can imagine.", options:["A","An","The","Ø"], answer:2, explain:"Unique entity: 'The universe'."},
+    {q:"We usually ___ coffee in the morning.", options:["drink","drinks","are drinking","drank"], answer:0, explain:"Habit → present simple: drink."},
+    {q:"Look! She ___ across the street right now.", options:["walks","is walking","walked","walk"], answer:1, explain:"Action happening now → present continuous: is walking."},
+    {q:"If they ___ harder, they would win more matches.", options:["train","trained","had trained","would train"], answer:1, explain:"Second conditional: If + past simple."},
+    {q:"If we had known about the traffic, we ___ earlier.", options:["would leave","left","would have left","leave"], answer:2, explain:"Third conditional: would have + V3."},
+    {q:"I saw them ___ into the building.", options:["to walk","walked","walking","walk"], answer:3, explain:"'See + object' + bare infinitive (or -ing for ongoing): walk fits the pattern here."},
+    {q:"He gave the keys to ___.", options:["they","them","their","theirs"], answer:1, explain:"Object pronoun after preposition 'to': them."},
+    {q:"To read every day is more rewarding than ___ TV constantly.", options:["watch","watching","to watch","watched"], answer:1, explain:"Parallel gerund comparison: watching."},
+    {q:"If she had saved more, she ___ the trip.", options:["could afford","could have afforded","affords","would afford"], answer:1, explain:"Third conditional result: could have + V3."}
+  ]
+},
+{
+  id:8, title:"Age Expressions, Comparatives & Superlatives", subtitle:"under/over/at the age of, of the two, since, one of + superlative",
+  notes:[
+    {rule:"Under/Over + number + years of age", example:"Anyone over ten years of age must pay full price."},
+    {rule:"At the age of + number", example:"She started learning French at the age of 10."},
+    {rule:"A [number]-year-old + noun", example:"A ten-year-old girl won the competition."},
+    {rule:"Of the two + plural noun, subject + the + comparative", example:"Of the two paintings, this one is the more beautiful."},
+    {rule:"Have/has + V3 + since + subject + V2 (or since + year)", example:"She has known him since they met in high school."},
+    {rule:"The + superlative + noun", example:"He is the tallest student in the class."},
+    {rule:"One of + plural noun", example:"One of my friends is moving to Spain."},
+    {rule:"One of + the superlative + plural noun", example:"He is one of the smartest students in our school."},
+    {rule:"When + subject + V2…, subject + V2 (sequential past)", example:"When I arrived, she left."}
+  ],
+  bank:[
+    {q:"Children ___ ten years of age are not allowed in the pool without an adult.", options:["under","for","at","between"], answer:0, explain:"'Under + age' expresses being younger than a limit."},
+    {q:"She started learning French ___ the age of 10.", options:["at","in","on","since"], answer:0, explain:"Fixed expression: at the age of."},
+    {q:"___ won the national spelling competition.", options:["A ten-years-old girl","An ten-year-old girl","A ten-year-old girl","A ten-year-old girls"], answer:2, explain:"Compound adjective stays singular/hyphenated: A ten-year-old girl."},
+    {q:"Of the two players, Jake is ___.", options:["the faster","the fastest","faster","more fast"], answer:0, explain:"Comparing exactly two things uses the comparative with 'the': the faster."},
+    {q:"She has known him ___ in high school.", options:["since they meet","since they met","before they met","for they met"], answer:1, explain:"'Since' + past simple clause: since they met."},
+    {q:"They have lived here ___ 2015.", options:["since","for","in","until"], answer:0, explain:"A specific starting point uses 'since': since 2015."},
+    {q:"He is ___ student in the class.", options:["the tall","the tallest","the most tall","the taller"], answer:1, explain:"Superlative with 'the': the tallest."},
+    {q:"She gave ___ inspiring speech at the conference.", options:["the most","more","most","the more"], answer:0, explain:"Superlative form: the most inspiring."},
+    {q:"___ moving to Spain.", options:["One of my friends is","One of my friends are","Some of my friend is","One of my friend is"], answer:0, explain:"'One of + plural noun' takes a singular verb: is."},
+    {q:"He is ___ students in our school.", options:["one of the smart","one of smartest","one of the smartest","one of the most smartest"], answer:2, explain:"'One of + the superlative + plural noun': one of the smartest."},
+    {q:"___, she left.", options:["When I arrived","While I arrived","After I have arrived","When I was arriving"], answer:0, explain:"Two completed past actions in sequence: When + past simple."},
+    {q:"Anyone ___ 18 years of age needs parental consent.", options:["under","above the","at the","of"], answer:0, explain:"'Under' shows being younger than the limit."},
+    {q:"He retired ___ the age of 65.", options:["at","in","on","since"], answer:0, explain:"Fixed expression: at the age of."},
+    {q:"___ is the youngest player on the team.", options:["A sixteen-year-old boy","A sixteen-years-old boy","An sixteen-year-old boy","A sixteen year olds boy"], answer:0, explain:"Compound adjective: A sixteen-year-old boy."},
+    {q:"Of the two routes, this one is ___.", options:["the shorter","the shortest","shorter","short"], answer:0, explain:"Comparing two things: the shorter."},
+    {q:"We have been friends ___ we were children.", options:["since","for","during","from"], answer:0, explain:"'Since' + past clause: since we were children."},
+    {q:"This is ___ book I have ever read.", options:["the more interesting","interesting","the most interesting","most interesting"], answer:2, explain:"Superlative with 'the': the most interesting."},
+    {q:"___ my colleagues speaks five languages.", options:["One of","One from","One at","One with"], answer:0, explain:"'One of + plural noun': One of my colleagues."},
+    {q:"She's ___ talented singers of her generation.", options:["one of the most","one of most","one the most","one of much"], answer:0, explain:"'One of + the superlative': one of the most talented."},
+    {q:"___ the bell rang, the students rushed outside.", options:["When","While","During","At"], answer:0, explain:"Sequential past action: 'When' + past simple."}
+  ]
+},
+{
+  id:9, title:"Time, Agreement & Reflexives", subtitle:"in/on time expressions, accompanied-by subjects, tenses, reflexive pronouns",
+  notes:[
+    {rule:"In + (late/early) Month", example:"We'll travel to Japan in early June."},
+    {rule:"On + Date", example:"My birthday is on July 12th."},
+    {rule:"Subject + as well as/accompanied by/together with/plus/along with + noun, + verb (agrees with the main subject)", example:"Sarah, accompanied by her friends, arrives at 10 a.m."},
+    {rule:"Past Simple vs Past Perfect", example:"They had finished dinner before the guests arrived."},
+    {rule:"First & Second Conditionals", example:"If it rains, we will cancel the picnic."},
+    {rule:"Subject-verb agreement", example:"He runs every morning."},
+    {rule:"Possessive adjective vs possessive pronoun", example:"This is my book. / That car is mine."},
+    {rule:"Reflexive pronouns", example:"We enjoyed ourselves at the festival."}
+  ],
+  bank:[
+    {q:"We will go on vacation ___ late August.", options:["in","on","at","by"], answer:0, explain:"'In' is used with a part of a month: in late August."},
+    {q:"Choose the correct sentence.", options:["Sarah, accompanied by her friends, arrive at 10 a.m.","Sarah, accompanied by her friends, arrives at 10 a.m.","Sarah, plus her friends, arrive at 10 a.m.","Sarah, along with her friends, were arriving at 10 a.m."], answer:1, explain:"The verb agrees with the main subject 'Sarah' (singular): arrives."},
+    {q:"Choose the correct sentence.", options:["She had visited her grandmother last weekend.","She visits her grandmother last weekend.","She visited her grandmother last weekend.","She was visiting her grandmother last weekend."], answer:2, explain:"A finished past action with a time marker: past simple, visited."},
+    {q:"Choose the correct sentence.", options:["They finished dinner before the guests arrived.","They had finished dinner before the guests arrived.","They was finished dinner before the guests arrived.","They finishes dinner before the guests arrived."], answer:1, explain:"The earlier of two past actions needs past perfect: had finished."},
+    {q:"If it rains, we ___ cancel the picnic.", options:["will","would","has","is"], answer:0, explain:"First conditional: if + present simple, will + base verb."},
+    {q:"If I ___ a millionaire, I would travel the world.", options:["am","was","were","will"], answer:2, explain:"Second conditional formal form: If + were."},
+    {q:"Choose the correct sentence.", options:["She go to the gym every day.","He run every morning.","They likes movies.","He runs every morning."], answer:3, explain:"Third-person singular needs -s: He runs."},
+    {q:"Can you ___ with my homework?", options:["help I","helping me","help me","helped my"], answer:2, explain:"'Help' + object pronoun: help me."},
+    {q:"This is ___ book.", options:["me","my","mine","I"], answer:1, explain:"Possessive adjective before a noun: my book."},
+    {q:"Choose the correct sentence.", options:["They did it all by himself.","She looked at himself in the mirror.","We enjoyed ourselves at the festival.","I made this cake yourself."], answer:2, explain:"Plural subject 'We' takes the reflexive 'ourselves'."},
+    {q:"The concert is ___ Saturday evening.", options:["in","on","at","by"], answer:1, explain:"A specific day takes 'on': on Saturday evening."},
+    {q:"Choose the correct sentence.", options:["The manager, together with his team, is preparing the report.","The manager, together with his team, are preparing the report.","The manager, together with his team, prepare the report.","The manager, together with his team, were preparing the report today."], answer:0, explain:"Verb agrees with the singular main subject 'the manager': is."},
+    {q:"By the time we arrived, the movie ___ already.", options:["started","starts","had started","has started"], answer:2, explain:"An action completed before another past action: past perfect."},
+    {q:"If you study consistently, you ___ good results.", options:["will get","would get","get","got"], answer:0, explain:"First conditional: will + base verb."},
+    {q:"If she ___ taller, she could join the basketball team.", options:["is","was","were","will be"], answer:2, explain:"Second conditional: If + were."},
+    {q:"That laptop is ___, not yours.", options:["my","mine","me","myself"], answer:1, explain:"Possessive pronoun stands alone (no noun after): mine."},
+    {q:"He taught ___ how to play guitar.", options:["him","himself","he","his"], answer:1, explain:"The subject and object are the same person: reflexive 'himself'."},
+    {q:"Choose the correct sentence.", options:["The players, plus their coach, was celebrating.","The players, plus their coach, were celebrating.","The players, plus their coach, is celebrating.","The player, plus their coach, were celebrating."], answer:1, explain:"Main subject 'the players' is plural: were celebrating."},
+    {q:"Our flight departs ___ the morning of the 5th.", options:["in","on","at","by"], answer:1, explain:"A specific date takes 'on': on the morning of the 5th."},
+    {q:"She always makes ___ coffee before work.", options:["her","herself","hers","she"], answer:1, explain:"'Make' + reflexive when doing it for oneself: herself... actually here 'her' would mean for someone else; herself = for herself."}
+  ]
+},
+{
+  id:10, title:"Purpose, Causatives & Inversion II", subtitle:"in order that/so that, will vs be going to, negative inversion, reduced clauses",
+  notes:[
+    {rule:"In order that + subject + verb", example:"She studied hard in order that she might pass the exam."},
+    {rule:"So that + subject + verb", example:"He left early so that he could catch the train."},
+    {rule:"In order to + verb", example:"She left early in order to catch the bus."},
+    {rule:"Have + something + V3 (causative)", example:"I had my car washed yesterday."},
+    {rule:"Will: prediction, quick decision, offering, with I think/probably", example:"I think she will come."},
+    {rule:"Be going to: intention/plan, or prediction with evidence", example:"Look at those clouds! It's going to rain."},
+    {rule:"Negative inversion: Never/Seldom/Not only + have/has + subject + V3", example:"Never have I seen such beauty."},
+    {rule:"Past Participle + by object, subject + verb (reduced passive clause)", example:"Given by the teacher, the homework was very hard."},
+    {rule:"Past Participle + in + year, subject + verb", example:"Built in 1990, the house still looks modern."}
+  ],
+  bank:[
+    {q:"She worked hard ___ she might get the promotion.", options:["in order that","such that","in order to","so that to"], answer:0, explain:"'In order that' introduces a purpose clause with a subject + verb."},
+    {q:"She turned off the lights ___ we could sleep better.", options:["in order which","so that","in order to","so"], answer:1, explain:"'So that' + subject + could: purpose clause."},
+    {q:"He arrived early ___ get a good seat.", options:["for","in order to","in order that","so that to"], answer:1, explain:"'In order to' + base verb expresses purpose."},
+    {q:"I ___ my house painted last weekend.", options:["had","have","will have","having"], answer:0, explain:"Causative past simple: had my house painted."},
+    {q:"She ___ her brother fix the computer.", options:["have got","has","having","have"], answer:1, explain:"Causative: have + person + bare infinitive, third person: has."},
+    {q:"I think it ___ be sunny tomorrow.", options:["will","is going to","is","was"], answer:0, explain:"'I think' + prediction: will."},
+    {q:"I ___ start exercising more next week.", options:["am going to","will","must to","am"], answer:0, explain:"A stated intention/plan: am going to."},
+    {q:"___ I seen such a beautiful sunset.", options:["Never do","Seldom have","Never did","Rarely was"], answer:1, explain:"Negative inversion: Seldom have + subject + V3."},
+    {q:"The book, ___ the librarian, was recommended to me.", options:["given by","giving to","gave by","gives by"], answer:0, explain:"Reduced passive clause: Past participle + by + agent."},
+    {q:"___ the news, she fainted.", options:["Shocked of","Shocked by","Shocking by","Shocking to"], answer:1, explain:"Reduced passive clause: Shocked by + cause."},
+    {q:"___ 2005, the bridge was reconstructed.", options:["Built in","Build in","Building at","Built at"], answer:0, explain:"Past participle + in + year: Built in 2005."},
+    {q:"The manager explained the new policy ___ everyone would understand the changes.", options:["in order to","so that","such as","because of"], answer:1, explain:"'So that' + subject + would: purpose clause."},
+    {q:"They left home early ___ they wouldn't miss the first train.", options:["in order to","so that","because","despite"], answer:1, explain:"'So that' + subject + wouldn't: negative purpose."},
+    {q:"She saved enough money ___ a new laptop for university.", options:["so that","in order that","in order to buy","because buying"], answer:2, explain:"'In order to' + base verb expresses purpose: in order to buy."},
+    {q:"We had the office ___ before the new employees arrived.", options:["decorate","decorating","decorated","to decorate"], answer:2, explain:"Causative: have + thing + V3: decorated."},
+    {q:"The teacher had the students ___ their essays before submitting them.", options:["checking","checked","check","to check"], answer:2, explain:"Causative: have + person + bare infinitive: check."},
+    {q:"Don't worry. I'm sure everything ___ be fine.", options:["is going to","will","is","has"], answer:1, explain:"Confidence/prediction (with 'I'm sure'): will."},
+    {q:"Look at those dark clouds! It ___ rain very soon.", options:["will","is going to","would","has to"], answer:1, explain:"Prediction based on visible evidence: is going to."},
+    {q:"___ when the fire alarm rang.", options:["Hardly had the meeting started","Hard had the meeting started","Hardly had the meeting start","Hardly the meeting had started"], answer:0, explain:"Negative inversion: Hardly had + subject + V3."},
+    {q:"The paintings, ___ by a local artist, attracted many visitors.", options:["painting","painted","were painted","paint"], answer:1, explain:"Reduced passive clause: painted by."},
+    {q:"___ by the unexpected announcement, the audience remained silent.", options:["Shocking","Shocked","To shock","Having shock"], answer:1, explain:"Reduced passive clause: Shocked by."},
+    {q:"___ in the 18th century, the castle is one of the city's oldest landmarks.", options:["Building","Built","Build","To build"], answer:1, explain:"Past participle opening a reduced clause: Built in."}
+  ]
+}
+];
+
+/* ============================= STATE & STORAGE ============================= */
+const AppState = { user: null, view: 'home', activeLesson: null, testSession: null };
+
+function loadUser(){
+  try{
+    const raw = localStorage.getItem('inkline_user');
+    return raw ? JSON.parse(raw) : null;
+  }catch(e){ return null; }
+}
+function saveUser(u){ localStorage.setItem('inkline_user', JSON.stringify(u)); }
+function loadProgress(){
+  try{
+    const raw = localStorage.getItem('inkline_progress');
+    return raw ? JSON.parse(raw) : {};
+  }catch(e){ return {}; }
+}
+function saveProgress(p){ localStorage.setItem('inkline_progress', JSON.stringify(p)); }
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+// Build a randomized N-question set from a lesson bank (or across all lessons for mock),
+// re-shuffling options per question so answer position also varies.
+function buildQuestionSet(items){
+  return items.map(it=>{
+    const optIdx = shuffle(it.options.map((o,i)=>i));
+    const options = optIdx.map(i=>it.options[i]);
+    const answer = optIdx.indexOf(it.answer);
+    return {q: it.q, options, answer, explain: it.explain, lessonId: it.lessonId, lessonTitle: it.lessonTitle};
+  });
+}
+
+function generateLessonTest(lesson){
+  const pool = shuffle(lesson.bank);
+  const picked = pool.slice(0, Math.min(10, pool.length)).map(it=>({...it, lessonId: lesson.id, lessonTitle: lesson.title}));
+  return buildQuestionSet(picked);
+}
+
+function generateMockTest(){
+  let pool = [];
+  LESSONS.forEach(l=>{
+    const items = shuffle(l.bank).slice(0,4).map(it=>({...it, lessonId:l.id, lessonTitle:l.title}));
+    pool = pool.concat(items);
+  });
+  pool = shuffle(pool);
+  return buildQuestionSet(pool);
+}
+
+/* ================================= RENDER ================================= */
+const app = document.getElementById('app');
+
+function render(){
+  app.innerHTML = '';
+  if(!AppState.user){ renderLogin(); return; }
+  const header = renderHeader();
+  app.appendChild(header);
+  const main = document.createElement('main');
+  main.className = 'max-w-6xl mx-auto px-5 sm:px-8 pb-24';
+  app.appendChild(main);
+
+  if(AppState.view==='home') renderHome(main);
+  else if(AppState.view==='lesson') renderLessonDetail(main);
+  else if(AppState.view==='test') renderTest(main);
+  else if(AppState.view==='mock') renderTest(main, true);
+  else if(AppState.view==='result') renderResult(main);
+}
+
+/* -------- LOGIN -------- */
+function renderLogin(){
+  app.innerHTML = `
+  <div class="min-h-screen flex items-center justify-center px-5">
+    <div class="w-full max-w-md fade-in">
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center gap-2 mb-3">
+          <div class="w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--accent)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 19.5V6a2 2 0 0 1 2-2h13v14.5" stroke="#f6f3ec" stroke-width="1.6"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H19" stroke="#f6f3ec" stroke-width="1.6"/></svg>
+          </div>
+          <span class="font-display italic text-2xl">Inkline</span>
+        </div>
+        <h1 class="font-display text-3xl sm:text-4xl font-medium">Sign your name in the ledger</h1>
+        <p class="text-[var(--ink-soft)] mt-2 text-sm">Ten grammar lessons. Infinite practice combinations. Your name and email lock in your notebook.</p>
+      </div>
+      <form id="loginForm" class="paper-card rounded-lg p-7 space-y-5">
+        <div>
+          <label class="tab-num uppercase text-[var(--ink-soft)] block mb-1.5">Full name</label>
+          <input required id="nameInput" type="text" placeholder="e.g. Sokha Chan"
+            class="w-full bg-transparent border-b-2 border-[var(--line)] focus:border-[var(--accent)] py-2 font-display text-lg transition-colors"/>
+        </div>
+        <div>
+          <label class="tab-num uppercase text-[var(--ink-soft)] block mb-1.5">Email address</label>
+          <input required id="emailInput" type="email" placeholder="you@example.com"
+            class="w-full bg-transparent border-b-2 border-[var(--line)] focus:border-[var(--accent)] py-2 font-display text-lg transition-colors"/>
+        </div>
+        <p id="loginError" class="text-[var(--bad)] text-sm hidden"></p>
+        <button type="submit" class="w-full py-3 rounded-md font-semibold tracking-wide text-[var(--paper)] transition-transform hover:-translate-y-0.5"
+          style="background:var(--ink)">Enter the notebook →</button>
+      </form>
+      <p class="text-center text-xs text-[var(--ink-soft)] mt-5">Stored locally on this device. No account, no password.</p>
+    </div>
+  </div>`;
+  document.getElementById('loginForm').addEventListener('submit', e=>{
+    e.preventDefault();
+    const name = document.getElementById('nameInput').value.trim();
+    const email = document.getElementById('emailInput').value.trim();
+    const errEl = document.getElementById('loginError');
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    if(name.length<2 || !emailOk){
+      errEl.textContent = 'Please enter your full name and a valid email address.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    AppState.user = {name, email};
+    saveUser(AppState.user);
+    AppState.view='home';
+    render();
+  });
+}
+
+/* -------- HEADER -------- */
+function renderHeader(){
+  const el = document.createElement('header');
+  el.className = 'border-b border-[var(--line)] bg-[var(--paper)]/90 backdrop-blur sticky top-0 z-30';
+  el.innerHTML = `
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
+      <button data-nav="home" class="flex items-center gap-2 group">
+        <div class="w-8 h-8 rounded-full flex items-center justify-center" style="background:var(--accent)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 19.5V6a2 2 0 0 1 2-2h13v14.5" stroke="#f6f3ec" stroke-width="1.6"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H19" stroke="#f6f3ec" stroke-width="1.6"/></svg>
+        </div>
+        <span class="font-display italic text-xl">Inkline</span>
+      </button>
+      <div class="flex items-center gap-4">
+        <button data-nav="mock" class="hidden sm:inline-block text-sm font-semibold px-4 py-2 rounded-md border border-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--paper)] transition-colors">Global Mock Test</button>
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-full bg-[var(--gold)] text-white flex items-center justify-center font-display text-sm font-semibold">${AppState.user.name.trim()[0].toUpperCase()}</div>
+          <div class="hidden sm:block leading-tight">
+            <div class="text-sm font-semibold">${escapeHtml(AppState.user.name)}</div>
+            <div class="text-[11px] text-[var(--ink-soft)]">${escapeHtml(AppState.user.email)}</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  el.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click', ()=>{
+    const nav = b.dataset.nav;
+    if(nav==='mock'){ startMock(); }
+    else { AppState.view='home'; AppState.activeLesson=null; render(); }
+  }));
+  return el;
+}
+
+function escapeHtml(s){ return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* -------- HOME -------- */
+function renderHome(main){
+  const progress = loadProgress();
+  main.innerHTML = `
+    <section class="pt-12 pb-8 fade-in">
+      <span class="tab-num uppercase text-[var(--accent-2)]">Notebook — 10 lessons</span>
+      <h1 class="font-display text-4xl sm:text-5xl font-medium mt-2 max-w-2xl">Grammar, practiced until it sticks.</h1>
+      <p class="text-[var(--ink-soft)] mt-3 max-w-xl">Every open notebook page gives you a fresh 10-question test pulled from a larger item bank — no two attempts are ever quite the same.</p>
+      <div class="mt-6 flex flex-wrap gap-3">
+        <button id="mockCta" class="px-5 py-3 rounded-md font-semibold text-[var(--paper)] hover:-translate-y-0.5 transition-transform" style="background:var(--accent-2)">Take the 40-Item Global Mock Test →</button>
+      </div>
+    </section>
+    <section class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 pb-16" id="lessonGrid"></section>
+  `;
+  document.getElementById('mockCta').addEventListener('click', startMock);
+  const grid = document.getElementById('lessonGrid');
+  LESSONS.forEach(lesson=>{
+    const p = progress[lesson.id];
+    const card = document.createElement('button');
+    card.className = 'paper-card rounded-lg p-5 text-left hover:-translate-y-1 transition-transform relative overflow-hidden fade-in';
+    card.innerHTML = `
+      <span class="tab-num text-[var(--ink-soft)]">LESSON ${String(lesson.id).padStart(2,'0')}</span>
+      <h3 class="font-display text-xl font-semibold mt-1 mb-1">${lesson.title}</h3>
+      <p class="text-sm text-[var(--ink-soft)] mb-4">${lesson.subtitle}</p>
+      <div class="flex items-center justify-between text-xs">
+        <span class="text-[var(--ink-soft)]">${lesson.bank.length} bank items</span>
+        ${p ? `<span class="font-mono px-2 py-1 rounded" style="background:rgba(47,107,79,.12); color:var(--good)">Best ${p.best}/${p.total}</span>` : `<span class="text-[var(--ink-soft)]">Not started</span>`}
+      </div>`;
+    card.addEventListener('click', ()=>{ AppState.activeLesson = lesson; AppState.view='lesson'; render(); window.scrollTo(0,0); });
+    grid.appendChild(card);
+  });
+}
+
+/* -------- LESSON DETAIL -------- */
+function renderLessonDetail(main){
+  const lesson = AppState.activeLesson;
+  main.innerHTML = `
+    <div class="pt-8 pb-2 fade-in">
+      <button id="backBtn" class="text-sm text-[var(--ink-soft)] hover:text-[var(--ink)] mb-4">← All lessons</button>
+      <span class="tab-num uppercase text-[var(--accent-2)]">LESSON ${String(lesson.id).padStart(2,'0')}</span>
+      <h1 class="font-display text-3xl sm:text-4xl font-medium mt-1">${lesson.title}</h1>
+      <p class="text-[var(--ink-soft)] mt-2">${lesson.subtitle}</p>
+    </div>
+    <div class="grid lg:grid-cols-5 gap-8 mt-6">
+      <div class="lg:col-span-3 space-y-3 pb-16">
+        <h2 class="tab-num uppercase text-[var(--ink-soft)] mb-1">Grammar Notes</h2>
+        ${lesson.notes.map((n,i)=>`
+          <div class="paper-card rounded-lg p-4">
+            <div class="flex gap-3">
+              <span class="font-mono text-xs mt-1 text-[var(--gold)]">${String(i+1).padStart(2,'0')}</span>
+              <div>
+                <p class="font-semibold text-sm">${n.rule}</p>
+                <p class="text-sm text-[var(--ink-soft)] italic mt-1 underline-squiggle inline">${n.example}</p>
+              </div>
+            </div>
+          </div>`).join('')}
+      </div>
+      <div class="lg:col-span-2">
+        <div class="paper-card rounded-lg p-6 sticky top-24">
+          <h2 class="font-display text-2xl font-medium mb-2">Grammar Practice</h2>
+          <p class="text-sm text-[var(--ink-soft)] mb-5">10 randomized multiple-choice questions, drawn fresh from a bank of ${lesson.bank.length}. Instant feedback on every answer.</p>
+          <button id="startTestBtn" class="w-full py-3 rounded-md font-semibold text-[var(--paper)] hover:-translate-y-0.5 transition-transform" style="background:var(--accent)">Generate New Test →</button>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('backBtn').addEventListener('click', ()=>{ AppState.view='home'; render(); window.scrollTo(0,0); });
+  document.getElementById('startTestBtn').addEventListener('click', ()=>{
+    AppState.testSession = { mode:'lesson', lesson, questions: generateLessonTest(lesson), answers:{}, };
+    AppState.view='test';
+    render(); window.scrollTo(0,0);
+  });
+}
+
+function startMock(){
+  AppState.testSession = { mode:'mock', questions: generateMockTest(), answers:{} };
+  AppState.view='mock';
+  render(); window.scrollTo(0,0);
+}
+
+/* -------- TEST VIEW (shared for lesson practice + global mock) -------- */
+function renderTest(main, isMock){
+  const session = AppState.testSession;
+  const qs = session.questions;
+  const total = qs.length;
+  const answeredCount = Object.keys(session.answers).length;
+  const title = session.mode==='mock' ? 'Global Mock Test' : session.lesson.title;
+  const sub = session.mode==='mock' ? `40 randomized items across all 10 lessons` : `10 randomized items from a bank of ${session.lesson.bank.length}`;
+
+  const wrap = document.createElement('div');
+  wrap.className = 'pt-8 pb-20 fade-in';
+  wrap.innerHTML = `
+    <div class="flex items-start justify-between gap-4 flex-wrap mb-2">
+      <div>
+        <button id="exitTestBtn" class="text-sm text-[var(--ink-soft)] hover:text-[var(--ink)] mb-3">← Exit test</button>
+        <span class="tab-num uppercase text-[var(--accent-2)]">${session.mode==='mock' ? 'GLOBAL MOCK' : 'LESSON ' + String(session.lesson.id).padStart(2,'0')}</span>
+        <h1 class="font-display text-3xl font-medium mt-1">${title}</h1>
+        <p class="text-[var(--ink-soft)] text-sm mt-1">${sub}</p>
+      </div>
+      <div class="flex flex-col items-end gap-2">
+        <div class="font-mono text-sm px-3 py-1.5 rounded-full bg-[var(--paper-2)] border border-[var(--line)]">${answeredCount} / ${total} answered</div>
+        <button id="regenBtn" class="text-sm font-semibold px-4 py-2 rounded-md border border-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--paper)] transition-colors">↻ Generate New Test</button>
+      </div>
+    </div>
+    <div class="w-full h-1.5 rounded-full bg-[var(--paper-2)] border border-[var(--line)] overflow-hidden mb-8">
+      <div id="progBar" class="h-full transition-all" style="background:var(--accent); width:${(answeredCount/total*100)||0}%"></div>
+    </div>
+    <div id="qList" class="space-y-6"></div>
+    <div class="mt-10 flex justify-center">
+      <button id="submitBtn" class="px-8 py-3.5 rounded-md font-semibold text-[var(--paper)] disabled:opacity-40 disabled:cursor-not-allowed hover:-translate-y-0.5 transition-transform" style="background:var(--accent-2)" ${answeredCount<total?'disabled':''}>See my results →</button>
+    </div>
+  `;
+  main.appendChild(wrap);
+
+  document.getElementById('exitTestBtn').addEventListener('click', ()=>{ AppState.view = session.mode==='mock' ? 'home' : 'lesson'; render(); window.scrollTo(0,0); });
+  document.getElementById('regenBtn').addEventListener('click', ()=>{
+    session.questions = session.mode==='mock' ? generateMockTest() : generateLessonTest(session.lesson);
+    session.answers = {};
+    render(); window.scrollTo(0,0);
+  });
+  document.getElementById('submitBtn').addEventListener('click', ()=>{
+    // score + save progress
+    let correct = 0;
+    qs.forEach((q,i)=>{ if(session.answers[i]===q.answer) correct++; });
+    session.score = correct;
+    if(session.mode==='lesson'){
+      const progress = loadProgress();
+      const prev = progress[session.lesson.id];
+      progress[session.lesson.id] = { best: Math.max(correct, prev?prev.best:0), total, last: correct };
+      saveProgress(progress);
+    }
+    AppState.view='result';
+    render(); window.scrollTo(0,0);
+  });
+
+  const qList = document.getElementById('qList');
+  qs.forEach((q,i)=>{
+    const card = document.createElement('div');
+    card.className = 'paper-card rounded-lg p-5';
+    const lessonTag = session.mode==='mock' ? `<span class="tab-num text-[var(--accent)] block mb-1">L${String(q.lessonId).padStart(2,'0')} · ${q.lessonTitle}</span>` : '';
+    card.innerHTML = `
+      ${lessonTag}
+      <p class="font-display text-lg mb-4"><span class="font-mono text-sm text-[var(--gold)] mr-2">${i+1}.</span>${q.q}</p>
+      <div class="grid sm:grid-cols-2 gap-2.5" id="optWrap-${i}"></div>
+      <p class="text-sm mt-3 hidden" id="explain-${i}"></p>
+    `;
+    qList.appendChild(card);
+    const optWrap = card.querySelector(`#optWrap-${i}`);
+    q.options.forEach((opt, oi)=>{
+      const btn = document.createElement('button');
+      btn.className = 'opt-btn text-left border-2 border-[var(--line)] rounded-md px-4 py-2.5 text-sm bg-[var(--paper)]';
+      btn.textContent = `${String.fromCharCode(65+oi)}.  ${opt}`;
+      btn.addEventListener('click', ()=> selectAnswer(session, i, oi, q, card));
+      optWrap.appendChild(btn);
+    });
+    // restore state if already answered (e.g., after regenerate not needed, but keep consistent)
+    if(session.answers[i]!==undefined) lockQuestion(card, q, session.answers[i]);
+  });
+}
+
+function selectAnswer(session, i, oi, q, card){
+  if(session.answers[i]!==undefined) return; // already answered, instant feedback locked
+  session.answers[i] = oi;
+  lockQuestion(card, q, oi);
+  // update progress bar + counters without full re-render for snappy feedback
+  const answeredCount = Object.keys(session.answers).length;
+  const total = session.questions.length;
+  const progBar = document.getElementById('progBar');
+  if(progBar) progBar.style.width = (answeredCount/total*100)+'%';
+  const counter = document.querySelector('.font-mono.text-sm.px-3');
+  if(counter) counter.textContent = `${answeredCount} / ${total} answered`;
+  const submitBtn = document.getElementById('submitBtn');
+  if(submitBtn) submitBtn.disabled = answeredCount < total;
+}
+
+function lockQuestion(card, q, chosenIdx){
+  const buttons = card.querySelectorAll('.opt-btn');
+  buttons.forEach((b,oi)=>{
+    b.disabled = true;
+    if(oi===q.answer) b.classList.add('opt-correct');
+    else if(oi===chosenIdx) b.classList.add('opt-incorrect');
+  });
+  const exp = card.querySelector('[id^="explain-"]');
+  if(exp){
+    const isCorrect = chosenIdx===q.answer;
+    exp.classList.remove('hidden');
+    exp.innerHTML = `<span class="font-semibold" style="color:${isCorrect?'var(--good)':'var(--bad)'}">${isCorrect?'✓ Correct.':'✗ Not quite.'}</span> <span class="text-[var(--ink-soft)]">${q.explain}</span>`;
+  }
+}
+
+/* -------- RESULT -------- */
+function renderResult(main){
+  const session = AppState.testSession;
+  const total = session.questions.length;
+  const score = session.score;
+  const pct = Math.round(score/total*100);
+  const grade = pct>=90?'Excellent':pct>=75?'Great job':pct>=60?'Good effort':'Keep practicing';
+  const color = pct>=75?'var(--good)':pct>=50?'var(--gold)':'var(--bad)';
+
+  const missed = session.questions.map((q,i)=>({q,i})).filter(x=>session.answers[x.i]!==x.q.answer);
+
+  main.innerHTML = `
+    <div class="pt-14 pb-20 max-w-3xl mx-auto fade-in">
+      <div class="paper-card rounded-lg p-8 text-center relative">
+        <div class="stamp inline-block px-4 py-1 rounded-sm text-sm font-bold mb-4">${session.mode==='mock'?'GLOBAL MOCK':'LESSON TEST'} · RESULT</div>
+        <h1 class="font-display text-2xl mb-1">${grade}, ${escapeHtml(AppState.user.name.split(' ')[0])}.</h1>
+        <div class="font-display text-6xl font-semibold my-4" style="color:${color}">${score}<span class="text-2xl text-[var(--ink-soft)]">/${total}</span></div>
+        <p class="text-[var(--ink-soft)]">${pct}% correct</p>
+        <div class="flex flex-wrap justify-center gap-3 mt-7">
+          <button id="retryBtn" class="px-5 py-2.5 rounded-md font-semibold text-[var(--paper)]" style="background:var(--accent)">↻ Generate New Test</button>
+          <button id="homeBtn" class="px-5 py-2.5 rounded-md font-semibold border border-[var(--ink)]">Back to Notebook</button>
+        </div>
+      </div>
+
+      ${missed.length ? `
+      <div class="mt-8">
+        <h2 class="tab-num uppercase text-[var(--ink-soft)] mb-3">Review — ${missed.length} missed</h2>
+        <div class="space-y-4">
+          ${missed.map(({q,i})=>`
+            <div class="paper-card rounded-lg p-4">
+              <p class="font-display text-base mb-2">${q.q}</p>
+              <p class="text-sm mb-1"><span class="font-semibold" style="color:var(--bad)">Your answer:</span> ${q.options[session.answers[i]]}</p>
+              <p class="text-sm mb-2"><span class="font-semibold" style="color:var(--good)">Correct answer:</span> ${q.options[q.answer]}</p>
+              <p class="text-sm text-[var(--ink-soft)]">${q.explain}</p>
+            </div>`).join('')}
+        </div>
+      </div>` : `<p class="text-center mt-8 text-[var(--ink-soft)]">Perfect score — every item correct.</p>`}
+    </div>`;
+
+  document.getElementById('retryBtn').addEventListener('click', ()=>{
+    session.questions = session.mode==='mock' ? generateMockTest() : generateLessonTest(session.lesson);
+    session.answers = {};
+    AppState.view = session.mode==='mock' ? 'mock' : 'test';
+    render(); window.scrollTo(0,0);
+  });
+  document.getElementById('homeBtn').addEventListener('click', ()=>{ AppState.view='home'; render(); window.scrollTo(0,0); });
+}
+
+/* ================================ INIT ================================ */
+AppState.user = loadUser();
+render();
+</script>
+</body>
+</html>
